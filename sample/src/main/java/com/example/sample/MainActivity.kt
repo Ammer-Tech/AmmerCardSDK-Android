@@ -2,16 +2,14 @@ package com.example.sample
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.nfc.Tag
-import android.nfc.tech.IsoDep
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tech.ammer.sdk.card.CardControllerListener
 import tech.ammer.sdk.card.CardSDK
@@ -24,10 +22,10 @@ import tech.ammer.sdk.card.apdu.CardErrors.SW_INS_NOT_SUPPORTED
 import tech.ammer.sdk.card.apdu.CardErrors.SW_WRONG_DATA
 import tech.ammer.sdk.card.apdu.CardErrors.SW_WRONG_P1P2
 import tech.ammer.sdk.card.apdu.CardErrors.TAG_WAL_LOST
+import tech.ammer.sdk.card.pax.ApduCommandListener
 import tech.ammer.sdk.card.pax.PaxEventListener
 import tech.ammer.sdk.card.pax.PaxInterface
-import tech.ammer.sdk.card.pax.PaxWrapper
-import tech.ammer.sdk.card.pax.ReaderWrapper
+
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -56,7 +54,7 @@ class MainActivity : Activity(), CardControllerListener, PaxEventListener {
         title = findViewById(R.id.title)
 
         cardController = CardSDK.getController(this)
-        PaxWrapper.setEventListener(this)
+        PaxWrapper.setEventListener(this, this)
 
         findViewById<MaterialButton>(R.id.start).setOnClickListener {
             PaxWrapper.enable()
@@ -222,24 +220,36 @@ class MainActivity : Activity(), CardControllerListener, PaxEventListener {
         }
     }
 
-    private var rWrapper: ReaderWrapper? = null
+    private var rWrapper: ApduCommandListener? = null
 
-    override suspend fun cardAttached(iccWrapper: ReaderWrapper, paxInterfaceContact: PaxInterface) {
-        try {
-            this.rWrapper = iccWrapper
+//    override suspend fun cardAttached(iccWrapper: ReaderWrapper, paxInterfaceContact: PaxInterface) {
+//        try {
+//            this.rWrapper = iccWrapper
 //            doWork()
-            testThread()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            onCardError(NFCCardController.convertError(e))
+////            testThread()
+//        } catch (e: Exception) {
+//            e.printStackTrace()
+//            onCardError(NFCCardController.convertError(e))
+//        }
+//    }
+
+    override fun attach(paxWrapper: ApduCommandListener, paxInterfaceContact: PaxInterface) {
+        super.attach(paxWrapper, paxInterfaceContact)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                rWrapper = paxWrapper
+                doWork()
+//            testThread()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                onCardError(NFCCardController.convertError(e))
+            }
         }
     }
-
 
     override fun cardDetached(paxInterfaceContact: PaxInterface?) {
         rWrapper = null
     }
-
 
     val CONNECT_TIMEOUT = 25000
 }

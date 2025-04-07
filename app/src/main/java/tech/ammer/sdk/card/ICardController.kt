@@ -62,9 +62,9 @@ interface ICardController {
         AID_3("A0:00:00:08:82:00:03", security = true),
         AID_2("A0:00:00:08:82:00:02"),
         AID_4("A7:77:77:77:77:77:77", realDevice = true),
-        AID_1("A0:00:00:08:82:00:01",haveTon = false),
-        AID_5("63:98:96:00:FF:00:01", haveTon = false),
-        AID_6("70:6f:72:74:65:42:54:43", haveTon = false)
+//        AID_1("A0:00:00:08:82:00:01",haveTon = false),
+//        AID_5("63:98:96:00:FF:00:01", haveTon = false),
+//        AID_6("70:6f:72:74:65:42:54:43", haveTon = false)
     }
 
     enum class ALGORITHMS {

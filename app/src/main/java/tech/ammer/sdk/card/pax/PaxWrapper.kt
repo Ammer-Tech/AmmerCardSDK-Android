@@ -1,3 +1,4 @@
+/*
 package tech.ammer.sdk.card.pax
 
 import android.content.Context
@@ -217,4 +218,4 @@ object PaxWrapper {
 //                return paxWrapper
 //            }
 //    }
-}
+}*/

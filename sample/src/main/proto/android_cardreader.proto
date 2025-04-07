@@ -1,0 +1,414 @@
+//
+// CCV Android card reader commands and responses for third party apps
+//
+
+package CcvMsg;
+option java_package = "eu.ccv.de.android.external.proto";
+option optimize_for = LITE_RUNTIME;
+
+
+
+// --------------------------------------------------------------
+// PIN-Pad request
+// Only a subset of the PIN-Pad modules are defined in this description,
+// namely those that are used by a 3rd party server: 
+//   1) CardReader
+//   2) CustomerHmi
+// --------------------------------------------------------------
+message ReqPinPad {
+
+  // One of the following PIN-PAD request exists
+  oneof pinpad_request_list {
+
+    // *** card reader package ***
+    ReqCrdReadData read_data                      = 110;
+    ReqCrdIsInserted is_inserted                  = 111;
+    ReqCrdIccPowerOn power_on                     = 112;
+    ReqCrdIccWarmReset warm_reset                 = 113;
+    ReqCrdIccPowerOff power_off                   = 114;
+    ReqCrdIccSendApdu send_apdu                   = 115;
+    ReqCrdMifareReadBlock read_mifare             = 116;
+    ReqCrdMifareWriteBlock write_mifare           = 117;
+    ReqCrdMifareLoadKey mifare_key_load           = 118;
+  }
+}
+
+// --------------------------------------------------------------
+// PIN-Pad response
+// --------------------------------------------------------------
+message ResPinPad {
+
+  // Command result values according to APAS PP specification 
+  optional EPinPadResultCode result_code = 1;
+
+  // One of the following PIN-PAD responses exists
+  oneof pinpad_response_list {
+
+    // *** general error, e.g. if the PIN-Pad communication fails ***
+    ResError error                                = 100;  
+    
+    // *** card reader package ***
+    ResCrdReadData read_data                      = 110;
+    ResCrdIsInserted is_inserted                  = 111;
+    ResCrdIccPowerOn power_on                     = 112;
+    ResCrdIccWarmReset warm_reset                 = 113;
+    ResCrdIccSendApdu send_apdu                   = 115;
+    ResCrdMifareReadBlock read_mifare             = 116;
+    ResCrdMifareWriteBlock write_mifare           = 117;
+    ResCrdMifareLoadKey mifare_key_load           = 118;
+  }
+}
+
+
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+// PINPad module: CARD READER
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+
+// --------------------------------------------------------------
+// Card types
+// Indicates which card types are requested
+// --------------------------------------------------------------
+enum ECardTypes {
+  TYP_MSR_CRD             = 0x01;
+  TYP_ICC_CRD             = 0x02;
+  TYP_CTL_CRD             = 0x10;
+  TYP_MIFARE_CRD          = 0x20;
+  TYP_ALL_CRD             = 0xFF;
+  TYP_SAM_SLOT1           = 0x40;
+  TYP_SAM_SLOT2           = 0x41;
+  TYP_SAM_SLOT3           = 0x42;
+  TYP_SAM_SLOT4           = 0x43;
+}
+
+// --------------------------------------------------------------
+// Mifare Key Type
+// Identifies the key type for the authentication procedure.
+// --------------------------------------------------------------
+enum EMifareKeyType {
+  A            = 0x60;
+  B            = 0x61;
+  ULTRALIGHT_C = 0x80;
+}
+
+// --------------------------------------------------------------
+// Card data message
+// --------------------------------------------------------------
+message CrdData {
+  // ICC Answer to reset. Available, if an ICC card is inserted. 
+  optional string atr = 1;
+
+  // Available, if the track 1 of a magnetic stripe based card is read 
+  // and card data are enabled according to 'Evaluation of cardholder data protection (PCI DSS)'
+  // Tag DF78
+  optional string track1_data = 2;
+
+  // Available, if the track 2 of a magnetic stripe based card is read
+  // and card data are enabled according to 'Evaluation of cardholder data protection (PCI DSS)'
+  // Tag DF77
+  optional string track2_data = 3;
+
+  // Available, if the track 3 of a magnetic stripe based card is read
+  // and card data are enabled according to 'Evaluation of cardholder data protection (PCI DSS)'
+  // Tag DF76 (APAS PP)
+  optional string track3_data = 4;
+
+  // Indicates the result of the internal luhn check (PAN).
+  // Mandatory, if the card reader provides a masked PAN (Tag DF7A) and the internal luhn check failed.
+  optional bool luhn_check_result = 8 [default = true];
+  
+  // UID value for contactless Cards
+  optional string uid = 9;
+  
+  // Card name (Application Label) 
+  // For Mifare Cards this can be:
+  //     "NONE", 
+  //     "MIFARE_1K",
+  //     "MIFARE_4K",
+  //     "MIFARE_ULTRA_LIGHT",
+  //     "MIFARE_MINI",
+  //     "MIFARE_PLUS_2K_SL1,
+  //     "MIFARE_PLUS_4K_SL1,
+  //     "MIFARE_PLUS_2K_SL2",
+  //     "MIFARE_PLUS_4K_SL2",
+  //     "MIFARE_ULTRA_LIGHT_C",
+  //     "FELICA",
+  //     "MIFARE_PLUS_2K_SL3",
+  //     "MIFARE_PLUS_4K_SL3",
+  //     "MIFARE_DESFIRE",
+  //     "MIFARE_UL_EV1"
+
+  optional string card_name = 10;  
+
+}
+
+// --------------------------------------------------------------
+// Card reader - Is card inserted
+// This method provides the information, if a card is inserted in the ICC reader. 
+// The method is non-applicable for SAM slots
+// --------------------------------------------------------------
+message ReqCrdIsInserted {
+  // no parameters defined
+}
+
+message ResCrdIsInserted {
+  // Slots identified by card types
+  repeated ECardTypes crd_type = 1; 
+}
+
+// --------------------------------------------------------------
+// Card reader - ICC power on
+// This method applies power to the selected ICC card reader slot 
+// and performs a cold reset.
+// --------------------------------------------------------------
+message ReqCrdIccPowerOn {
+  // Slot identified by card type
+  optional ECardTypes crd_type = 1; 
+}
+
+message ReqCrdCtlPowerOn {
+  // Slot identified by card type
+  optional ECardTypes crd_type = 0x10;
+}
+
+message ReqCrdCtlSendApdu {
+
+  // Card type (not all)
+  optional ECardTypes crd_type = 0x10;
+
+  // ICC APDU request. Contains a smart card request
+  optional string icc_apdu_req = 2;
+}
+
+message ResCrdIccPowerOn {
+  // ICC Answer to reset. Available, if an ICC card is inserted. 
+  optional string atr = 1;
+}
+
+// --------------------------------------------------------------
+// Card reader - ICC warm reset
+// This method resets the selected ICC card 
+// and performs a warm reset
+// --------------------------------------------------------------
+message ReqCrdIccWarmReset {
+  // Slot identified by card type
+  optional ECardTypes crd_type = 1; 
+}
+
+message ResCrdIccWarmReset {
+  // ICC Answer to reset. Available, if an ICC card is inserted. 
+  optional string atr = 1;  
+}
+
+
+// --------------------------------------------------------------
+// Card reader - ICC power off request
+// This method removes power from the selected ICC card reader slot
+// --------------------------------------------------------------
+message ReqCrdIccPowerOff {
+  // Slot identified by card type
+  optional ECardTypes crd_type = 1; 
+}
+
+// --------------------------------------------------------------
+// Card reader - ICC power off response
+// --------------------------------------------------------------
+// Not defined. Does not have any parameter.
+
+// --------------------------------------------------------------
+// Card reader - ICC send APDU
+// This method sends an APDU to the ICC card reader slot appropriate
+//  for the selected card type and returns the answer from the card
+// --------------------------------------------------------------
+message ReqCrdIccSendApdu {
+
+  // Card type (not all)
+  optional ECardTypes crd_type = 1; 
+
+  // ICC APDU request. Contains a smart card request
+  optional string icc_apdu_req = 2;
+}
+
+message ResCrdIccSendApdu {
+
+  // ICC APDU response. Contains a smart card response containing SW 1 SW2.
+  optional string icc_apdu_res = 1;
+}
+
+// --------------------------------------------------------------
+// Card reader - Read data request
+// This method reads the ATR of an ICC/CTLS card 
+// and/or the track data of a magnetic stripe based card.
+// Can be used to wait for card entry.  
+// --------------------------------------------------------------
+message ReqCrdReadData {
+  // Card types (bit pattern), Values defined in ECardTypes
+  optional int32 crd_types = 1 [default = 0xFF];
+  
+  // Timeout. Defines the timeout to wait for card entry.
+  optional int32 timeout = 2 [default = 30];
+}
+
+// --------------------------------------------------------------
+// Card reader - Read data response
+// --------------------------------------------------------------
+message ResCrdReadData {
+  // Card Type
+  optional ECardTypes crd_type = 1;
+
+  // Card data, always available. Contains ATR and track data only. For Mifare the UID.
+  optional CrdData crd_data = 2;  
+}
+
+// --------------------------------------------------------------
+// Request to read Mifare card data
+// --------------------------------------------------------------
+message ReqCrdMifareReadBlock {
+  // Mifare Classic 1K uses 1 kB, organized in 16 sectors of 4 blocks 
+  // (one block consists of 16 byte). 
+
+  // Identifies a block (segment) in the memory.
+  optional int32 mifare_block_num = 1 [default = 0];
+  
+  // Identifies the number of blocks (segments) that should be read.
+  // If -1 is passed, read till last block.
+  optional int32 mifare_num_of_blocks = 2 [default = -1]; 
+
+  // Identifies the key type for the authentication procedure.
+  // Values defined in EMifareKeyType
+  optional int32 mifare_key_type = 3;
+  
+  // Identifies the key index for the authentication procedure.
+  optional int32 mifare_key_index = 4; 
+}
+
+// --------------------------------------------------------------
+// Card reader - Read Mifare data response
+// --------------------------------------------------------------
+message ResCrdMifareReadBlock {
+  // Contains data blocks that are read from the Mifare card.
+  repeated string mifare_data_block = 1;
+
+}
+// --------------------------------------------------------------
+// Request to write Mifare card data
+// --------------------------------------------------------------
+message ReqCrdMifareWriteBlock {
+  // Mifare block number. Identifies a block (segment) in the memory of a Mifare card.
+  repeated int32 mifare_block_num = 1;
+
+  // Identifies the key type for the authentication procedure.
+  // Values defined in EMifareKeyType
+  optional int32 mifare_key_type = 2;
+  
+  // Identifies the key index for the authentication procedure.
+  optional int32 mifare_key_index = 3;
+  
+  // Contains data blocks that should be written to the Mifare card.
+  // Data length can be larger than single Mifare block to write multiple consecutive blocks.
+  optional string mifare_data_block = 4;
+}
+
+// --------------------------------------------------------------
+// Card reader - Write Mifare data response
+// --------------------------------------------------------------
+message ResCrdMifareWriteBlock {
+
+}
+
+// --------------------------------------------------------------
+// This method loads an authentication key for Mifare cards. 
+// The keys are loaded in clear text or encrypted according to the parameter encryption type.
+// --------------------------------------------------------------
+message ReqCrdMifareLoadKey {
+  // Identifies the key index for the authentication procedure.
+  optional int32 mifare_key_index = 1;
+  
+  // Contains a clear text or encrypted key. 
+  // The encryption mode is defined by the mifare_key_crypt_mode tag.
+  optional string mifare_key_data = 2;
+
+  // Defines the encryption mode of a Mifare key (tag mifare_key_data).
+  optional int32 mifare_key_crypt_mode = 3; 
+}
+
+// --------------------------------------------------------------
+// Mifare key load response
+// --------------------------------------------------------------
+message ResCrdMifareLoadKey {
+
+}
+
+// --------------------------------------------------------------
+// General error message
+// The ResError message can be returned to each request 
+// (event and device) in case of a system or general error 
+// --------------------------------------------------------------
+message ResError {
+  
+  // Error code  
+  optional EError error_code = 1;
+
+  // Error text corresponding to error code  
+  optional string error_text = 2;
+
+  // Internal error log  
+  optional string error_log = 3;
+}
+
+// --------------------------------------------------------------
+// Error codes used in ResError.error_code 
+// --------------------------------------------------------------
+enum EError {   
+  ERR_SYSTEM            = 0;   // System error  
+  ERR_PROTO_BUF         = 1;   // General protocol buffer command error 
+  ERR_UNKOWN_CMD        = 2;   // Unknown command 
+  ERR_PINPAD            = 3;   // General PINPad error 
+  ERR_USER_TIMEOUT      = 5;   // User timeout error
+  ERR_BLOCKED           = 8;   // Command blocked
+}
+
+// --------------------------------------------------------------
+// PIN-Pad Result codes 
+// --------------------------------------------------------------
+enum EPinPadResultCode
+{ 
+  // Command finished successfully.
+  COMMAND_OK                     = 0x000;
+
+  // Command finished successfully. 
+  WARNING                        = 0x001;
+  
+  // Command finished with an error.
+  SYSTEM_ERROR                   = 0x0101;
+  FORMAT_ERROR                   = 0x0102;
+  UNKNOWN_APPLICATION            = 0x0103;
+  UNKNOWN_PACKAGE                = 0x0104;
+  UNKNOWN_COMMAND                = 0x0105;
+  UNKNOWN_DEVICE                 = 0x0107;
+  DEVICE_BUSY                    = 0x0108;
+  COM_ERROR                      = 0x010A;
+  COM_TIMEOUT_ERROR              = 0x010B;
+  CRYPT_ERROR                    = 0x010C;
+  APPLICATION_ERROR              = 0x0201;
+  KEYS_MISSING                   = 0x0202;
+  NOT_PERMITTED                  = 0x0203;
+  PARAM_MISSING                  = 0x0204;
+  PARAM_INVALID                  = 0x0205;
+  PARAM_NOT_SUPPORTED            = 0x0206;
+  ABORT_TIMEOUT                  = 0x0209;
+  ICC_NO_ATR                     = 0x020B;
+  ICC_COMM_ERROR                 = 0x020C;
+  ICC_PROCESSING_ERROR           = 0x020D;
+  ICC_CARD_REMOVED               = 0x020E;
+  MAG_CARD_DIR_INVALID           = 0x0217;
+  ICC_CARD_NOT_POWERED           = 0x0218;
+  MUTUAL_AUTHENTICATION_NEEDED   = 0x0219;
+  EMV_INVALID_TAG_VALUE          = 0x0303;
+  EMV_ICC_BLOCKED                = 0x0304;
+  EMV_AID_SELECTION_ERR          = 0x0307;
+  EMV_ERROR                      = 0x0311;
+  EMV_INVALID_CARD               = 0x0312;
+  EMV_CTLS_ERROR                 = 0x0315;
+}
