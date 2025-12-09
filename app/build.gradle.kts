@@ -13,12 +13,12 @@ repositories {
 }
 
 android {
-    compileSdk = 35
+    compileSdk = 36
     namespace = "tech.ammer.sdk.card"
 
     defaultConfig {
         minSdk = 25
-        lint.targetSdk = 35
+        lint.targetSdk = 36
     }
 
     buildTypes {

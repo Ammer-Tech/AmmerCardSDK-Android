@@ -3,16 +3,17 @@ package com.example.sample
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.IsoDep
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import org.bouncycastle.util.encoders.Hex
 import tech.ammer.sdk.card.CardControllerListener
+import tech.ammer.sdk.card.CardHsmController
 import tech.ammer.sdk.card.CardSDK
 import tech.ammer.sdk.card.ICardController
 import tech.ammer.sdk.card.apdu.CardErrors.SW_CARD_BLOCK
@@ -21,14 +22,18 @@ import tech.ammer.sdk.card.apdu.CardErrors.SW_FILE_NOT_FOUND
 import tech.ammer.sdk.card.apdu.CardErrors.SW_SECURITY_STATUS_NOT_SATISFIED
 import java.math.BigDecimal
 import java.util.UUID
+import kotlin.collections.set
 
 
 class MainActivity : Activity(), CardControllerListener, NfcAdapter.ReaderCallback {
 
     private var isoDep: IsoDep? = null
     private var cardController: ICardController? = null
+    private var hsmCardController: CardHsmController? = null
 
-    private val pin = "123456"
+    private val pin = "00000"
+    //hsm
+//    private val pin = "00000"
 
     private var title: TextView? = null
 
@@ -38,6 +43,7 @@ class MainActivity : Activity(), CardControllerListener, NfcAdapter.ReaderCallba
         title = findViewById(R.id.title)
 
         cardController = CardSDK.getController(this)
+        hsmCardController = CardHsmController(_myPin = pin)
         val nfc = NfcAdapter.getDefaultAdapter(this)
         if (!nfc.isEnabled) {
             startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
@@ -69,11 +75,37 @@ class MainActivity : Activity(), CardControllerListener, NfcAdapter.ReaderCallba
                 title?.text = "Processing.."
             }
 
-            doWork()
+            doWorkHsm(isoDep)
+            updateTextView()
         } catch (e: Exception) {
             e.printStackTrace()
             onAppletNotSelected(e.message ?: "Tag not found.")
         }
+    }
+
+    val original_securosysSamplePayload = Hex.decode(
+        "e40200003b000400010000000210240038643461333766332d316433362d343761322d383538362d306661623038343566303430541070006c00000057102000d36d2414d4c65835867431081b91361dd13697cc3751a8fe0a50c3cbab794c200701080073c16d600000000002103500696e746567726974794b65794e616d652d63616335373333622d356564302d346234382d386464622d6363313039643439653062630000005610180230820214300d06092a864886f70d01010b0500038202010023fe2c112cc49dfc4cd522e46eb1363fbf4c724b4cecdefe530c3626cae680e7f340c4bca5b181cac753d665399c1a94465d41481d5f795c57f4c93c2afa6ce863558281d95bcd3e1b742eeeb6ee9631e380d13119b0dc6754f18a66cb0696e8cbe80d9a9a036bab25556a0003aca2aa5bb2356cad8419f19a60ab1b8bf70cecc400ab35715f484af77c087e6596884d40c829387f8f668ef4a7b6be7f2fe31b717ffc50f184cf2e332c8ce4eecdb53fced6d1d9213bc27db6d7f76c28a7bd9cb517d3f7c2df8c5d91493002f91b76ac267e29eb638f50f493e3278c87794592050c43b5eda8e08274661e58b686e737ef8d13b4d41c77f99132b956853cf48c4fea71064e9319324d407a3b616e677b631a5cf936747c16e3a1e0ef844e0c3329e8e63ed85af47dd9ca0b92da29c16121083d60f7155527a02713bacea3f16664767557cf4b8ce943295b660d3334d3318b1ab6c0bdf18fde1e5c3e57ec6b829d86000bc340a895026cd0e1da3886e96a58bdebca1fa794d18224de42e2f955bbd919ca193aa61c1293741cd28f803cc3afce5c0095d4552602dc56bf77dd2792990507ed9a67c3636d56a6df60bf799132c56688ecc3a3c806d63396dd60dc2d6ec5400191291e715953728e9cf193099c4520000daf883d6c16612f30044e7c820eaa3d345a05cbcd4b57b328532991e3822329a4d6de66f18f93636cdd8957102000d36d2414d4c65835867431081b91361dd13697cc3751a8fe0a50c3cbab794c20"
+    )
+
+    private fun doWorkHsm(isoDep: IsoDep?) {
+        runCatching {
+            val aidSuccess = hsmCardController?.select(isoDep)
+            Log.d("test2", "Start4")
+            val response = hsmCardController?.validate("00000", isoDep).toString()
+            Log.d("test2", "Start2 $response")
+
+            resultMap["Aid"] = "isSuccess: $aidSuccess"
+            val pbk = hsmCardController?.getPublic(isoDep)
+            resultMap["pbk"] = Hex.toHexString(pbk?.encoded)
+//            val signPayload = hsmCardController?.signPayload(original_securosysSamplePayload, isoDep)
+//            Log.d("test", "$signPayload")
+
+            Log.d("test2", "Start3")
+            resultMap["isValidCard"] = response
+        }.onFailure {
+            resultMap["Error"] = it.message
+        }
+//        resultMap["Payload"] = Hex.toHexString(signPayload)
     }
 
     private fun doWork() {

@@ -176,7 +176,7 @@ open class NFCCardController(private val listener: CardControllerListener) : ICa
             createSecure()
             val cmdDecode = if (command.data.isEmpty()) command else encodeMsg(command)
 
-            val responseByteArray = listener?.processCommand(cmdDecode.build())
+            val responseByteArray = listener.processCommand(cmdDecode.build())
             val response = ResponseAPDU(responseByteArray)
             Log.d("ResultCommand", "response(decoded): $commandName, ${response.sW.toShort()}, ${Hex.toHexString(responseByteArray)}")
 
@@ -251,9 +251,9 @@ open class NFCCardController(private val listener: CardControllerListener) : ICa
 
     private fun initCipher(response: ResponseAPDU) {
         val ecdhCardPublicKeyBytes =
-            Arrays.copyOfRange(response.data, TLV.OFFSET_VALUE.toInt(), TLV.HEADER_BYTES_COUNT + Tags.CARD_PUBLIC_KEY_LENGTH)
+            response.data.copyOfRange(TLV.OFFSET_VALUE.toInt(), TLV.HEADER_BYTES_COUNT + Tags.CARD_PUBLIC_KEY_LENGTH)
         val ecdhNonceBytes =
-            Arrays.copyOfRange(response.data, TLV.OFFSET_VALUE + TLV.HEADER_BYTES_COUNT + Tags.CARD_PUBLIC_KEY_LENGTH, response.data.size)
+            response.data.copyOfRange(TLV.OFFSET_VALUE + TLV.HEADER_BYTES_COUNT + Tags.CARD_PUBLIC_KEY_LENGTH, response.data.size)
 
         val ecSpec: ECParameterSpec = ECNamedCurveTable.getParameterSpec("secp256k1")
 

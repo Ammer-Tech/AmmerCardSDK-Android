@@ -1,9 +1,8 @@
-package tech.ammer.sdk.card
+package tech.ammer.sdk.card.apdu
 
 import java.io.IOException
 import java.io.ObjectInputStream
 import java.io.Serializable
-import java.util.Arrays
 
 class ResponseAPDU(_apdu: ByteArray?) : Serializable {
     private var apdu: ByteArray

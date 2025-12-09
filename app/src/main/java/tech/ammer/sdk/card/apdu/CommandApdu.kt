@@ -1,5 +1,5 @@
 package tech.ammer.sdk.card.apdu
-import tech.ammer.sdk.card.ResponseAPDU
+import tech.ammer.sdk.card.apdu.ResponseAPDU
 import java.io.IOException
 import java.io.ObjectInputStream
 import java.io.Serializable

@@ -23,7 +23,7 @@ repositories {
 }
 
 android {
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ammer.sample.apdu"
@@ -31,7 +31,7 @@ android {
         versionCode = 2
         versionName = "1.2"
         //noinspection EditedTargetSdkVersion
-        targetSdk = 35
+        targetSdk = 36
     }
 
     buildTypes {
